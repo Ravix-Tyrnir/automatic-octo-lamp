@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЧЕТЫРЕ СТЯГА — Турнир по Майнкрафту</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --deep-night: #0a0612;
+    --purple-core: #6c2fbb;
+    --purple-mid: #8b44e8;
+    --purple-light: #b47fff;
+    --blue-accent: #3a8fff;
+    --cyan-glow: #5ecfff;
+    --gold: #f5c842;
+    --white: #f0eaff;
+    --dim: rgba(180,127,255,0.15);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--deep-night);
+    color: var(--white);
+    overflow-x: hidden;
+  }
+
+  /* ===== CANVAS SKY BACKGROUND ===== */
+  #sky-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ===== SCENE ===== */
+  .scene {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 340px;
+    z-index: 1;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  /* Moon */
+  .moon {
+    position: absolute;
+    top: 20px;
+    right: 12%;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff8dc, #f0d060 50%, #c8a030);
+    box-shadow: 0 0 40px 15px rgba(240,208,80,0.35), 0 0 80px 30px rgba(240,208,80,0.12);
+    animation: moonFloat 8s ease-in-out infinite;
+  }
+  @keyframes moonFloat {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  /* Hills */
+  .hills {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+  }
+  .hill {
+    position: absolute;
+    bottom: 0;
+    border-radius: 50% 50% 0 0;
+  }
+  .hill-far {
+    width: 55%;
+    height: 130px;
+    left: -5%;
+    background: linear-gradient(180deg, #1a0e35 0%, #110928 100%);
+  }
+  .hill-mid {
+    width: 45%;
+    height: 110px;
+    right: 10%;
+    background: linear-gradient(180deg, #160c2e 0%, #0e0720 100%);
+  }
+
+  /* Ground */
+  .ground {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 80px;
+    background: linear-gradient(180deg, #1e1040 0%, #120830 60%, #0a0418 100%);
+  }
+
+  /* Grass pixels */
+  .grass-strip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 14px;
+    background: repeating-linear-gradient(90deg,
+      #2a6b2a 0px, #2a6b2a 14px,
+      #338833 14px, #338833 28px,
+      #1e5a1e 28px, #1e5a1e 42px,
+      #2a6b2a 42px, #2a6b2a 56px
+    );
+    image-rendering: pixelated;
+  }
+
+  /* HOUSE */
+  .house-wrap {
+    position: absolute;
+    bottom: 78px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+  }
+
+  .house-body {
+    position: relative;
+    width: 140px;
+    margin: 0 auto;
+    background: #1c0f3a;
+    border: 2px solid #3a1f6e;
+    height: 90px;
+    image-rendering: pixelated;
+  }
+  /* door */
+  .house-body::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 26px;
+    height: 42px;
+    background: #5c3010;
+    border: 2px solid #7a4820;
+  }
+  /* windows */
+  .win {
+    position: absolute;
+    width: 24px;
+    height: 22px;
+    background: #ffe17a;
+    border: 2px solid #8b6a00;
+    box-shadow: 0 0 12px 4px rgba(255,220,80,0.7);
+    top: 18px;
+    animation: winFlicker 4s ease-in-out infinite;
+  }
+  .win-l { left: 16px; }
+  .win-r { right: 16px; }
+  @keyframes winFlicker {
+    0%,100% { opacity:1; box-shadow: 0 0 12px 4px rgba(255,220,80,0.7); }
+    50% { opacity:0.85; box-shadow: 0 0 18px 7px rgba(255,220,80,0.5); }
+  }
+  /* window cross */
+  .win::before { content:''; position:absolute; left:50%; top:0; width:2px; height:100%; background:#8b6a00; transform:translateX(-50%); }
+  .win::after { content:''; position:absolute; top:50%; left:0; height:2px; width:100%; background:#8b6a00; transform:translateY(-50%); }
+
+  /* roof */
+  .roof {
+    width: 0;
+    height: 0;
+    border-left: 85px solid transparent;
+    border-right: 85px solid transparent;
+    border-bottom: 58px solid #3a1070;
+    margin: 0 auto;
+    position: relative;
+    filter: drop-shadow(0 -4px 8px rgba(110,50,200,0.4));
+  }
+  .roof::after {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: -5px;
+    width: 10px;
+    height: 22px;
+    background: #5a1e9a;
+    border-radius: 50% 50% 0 0;
+  }
+
+  /* chimney smoke */
+  .smoke-wrap {
+    position: absolute;
+    top: -58px;
+    right: 28px;
+    width: 20px;
+  }
+  .smoke {
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(200,180,255,0.45);
+    margin: 0 auto 4px;
+    animation: smokePuff 3s ease-in-out infinite;
+  }
+  .smoke:nth-child(2) { animation-delay: 1s; width: 14px; height: 14px; }
+  .smoke:nth-child(3) { animation-delay: 2s; width: 18px; height: 18px; opacity: 0.25; }
+  @keyframes smokePuff {
+    0% { transform: translateY(0) scale(1); opacity: 0.5; }
+    100% { transform: translateY(-30px) scale(1.5); opacity: 0; }
+  }
+
+  /* Trees */
+  .tree {
+    position: absolute;
+    bottom: 78px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .tree-top {
+    width: 0;
+    height: 0;
+    border-left: 18px solid transparent;
+    border-right: 18px solid transparent;
+    border-bottom: 32px solid #1a4a1a;
+  }
+  .tree-top2 {
+    margin-top: -10px;
+    width: 0;
+    height: 0;
+    border-left: 23px solid transparent;
+    border-right: 23px solid transparent;
+    border-bottom: 38px solid #1e5a1e;
+  }
+  .tree-trunk {
+    width: 10px;
+    height: 22px;
+    background: #5c3010;
+  }
+  .tree-l { left: 5%; }
+  .tree-r { right: 8%; }
+  .tree-r2 { right: 20%; transform: scale(0.8); }
+  .tree-l2 { left: 18%; transform: scale(0.75); }
+
+  /* Fireflies */
+  .firefly {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #aaff88;
+    box-shadow: 0 0 6px 2px rgba(170,255,136,0.8);
+    animation: ffloat 6s ease-in-out infinite;
+  }
+  @keyframes ffloat {
+    0%   { transform: translate(0,0); opacity:0; }
+    20%  { opacity:1; }
+    50%  { transform: translate(var(--fx), var(--fy)); }
+    80%  { opacity:1; }
+    100% { transform: translate(0,0); opacity:0; }
+  }
+
+  /* ===== SCROLL CONTENT ===== */
+  .content {
+    position: relative;
+    z-index: 10;
+  }
+
+  /* ===== HERO ===== */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 20px 380px;
+  }
+
+  .hero-eyebrow {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--cyan-glow);
+    margin-bottom: 18px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.3s forwards;
+  }
+
+  .hero-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(42px, 9vw, 100px);
+    font-weight: 900;
+    line-height: 0.95;
+    background: linear-gradient(135deg, #c97fff 0%, #7b9fff 40%, #c97fff 80%, var(--gold) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(140,70,255,0.5));
+    opacity: 0;
+    animation: fadeUp 0.9s 0.5s forwards, titleGlow 4s 1.4s ease-in-out infinite;
+    margin-bottom: 10px;
+  }
+  @keyframes titleGlow {
+    0%,100% { filter: drop-shadow(0 0 30px rgba(140,70,255,0.5)); }
+    50% { filter: drop-shadow(0 0 55px rgba(140,70,255,0.85)) drop-shadow(0 0 20px rgba(100,160,255,0.4)); }
+  }
+
+  .hero-sub {
+    font-size: clamp(15px, 3vw, 22px);
+    font-weight: 500;
+    color: rgba(210,190,255,0.85);
+    letter-spacing: 2px;
+    margin-bottom: 50px;
+    opacity: 0;
+    animation: fadeUp 0.9s 0.8s forwards;
+  }
+
+  .hero-badges {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 50px;
+    opacity: 0;
+    animation: fadeUp 0.8s 1s forwards;
+  }
+  .badge {
+    padding: 7px 18px;
+    border: 1px solid rgba(180,127,255,0.4);
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    background: rgba(108,47,187,0.15);
+    color: var(--purple-light);
+    backdrop-filter: blur(4px);
+  }
+
+  .hero-cta {
+    opacity: 0;
+    animation: fadeUp 0.8s 1.2s forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== SECTIONS ===== */
+  .section {
+    padding: 90px 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-size: 12px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--cyan-glow);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  .section-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(26px, 4vw, 44px);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.15;
+    margin-bottom: 30px;
+  }
+  .section-title span {
+    background: linear-gradient(90deg, var(--purple-light), var(--cyan-glow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* DIVIDER */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(140,70,255,0.5) 30%, rgba(94,207,255,0.4) 70%, transparent);
+    margin: 0 auto;
+  }
+
+  /* ===== ABOUT CARD ===== */
+  .about-card {
+    background: linear-gradient(135deg, rgba(108,47,187,0.12), rgba(58,143,255,0.08));
+    border: 1px solid rgba(140,70,255,0.25);
+    border-radius: 20px;
+    padding: 48px 44px;
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(8px);
+  }
+  .about-card::before {
+    content: '';
+    position: absolute;
+    top: -60px;
+    right: -60px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(108,47,187,0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .about-body {
+    font-size: 17px;
+    line-height: 1.75;
+    color: rgba(220,210,255,0.9);
+    font-weight: 400;
+    margin-bottom: 34px;
+  }
+  .about-body strong { color: var(--purple-light); font-weight: 700; }
+
+  .tech-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-top: 10px;
+  }
+  .tech-item {
+    background: rgba(94,207,255,0.06);
+    border: 1px solid rgba(94,207,255,0.2);
+    border-radius: 12px;
+    padding: 16px 20px;
+  }
+  .tech-item .ti-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--cyan-glow);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .tech-item .ti-val {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--white);
+  }
+
+  /* ===== CLAN CARDS ===== */
+  .clan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 20px;
+    margin-top: 40px;
+  }
+  .clan-card {
+    border-radius: 18px;
+    padding: 30px 26px;
+    border: 1px solid;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    cursor: default;
+  }
+  .clan-card:hover {
+    transform: translateY(-6px);
+  }
+  .clan-card.turtle { border-color: rgba(80,200,120,0.4); background: linear-gradient(145deg, rgba(20,80,40,0.25), rgba(10,20,16,0.6)); }
+  .clan-card.turtle:hover { box-shadow: 0 12px 40px rgba(80,200,120,0.2); }
+  .clan-card.dolphin { border-color: rgba(58,143,255,0.4); background: linear-gradient(145deg, rgba(20,50,100,0.25), rgba(10,15,30,0.6)); }
+  .clan-card.dolphin:hover { box-shadow: 0 12px 40px rgba(58,143,255,0.2); }
+  .clan-card.bee { border-color: rgba(245,200,66,0.4); background: linear-gradient(145deg, rgba(80,60,10,0.25), rgba(20,15,5,0.6)); }
+  .clan-card.bee:hover { box-shadow: 0 12px 40px rgba(245,200,66,0.2); }
+  .clan-card.fire { border-color: rgba(255,90,50,0.4); background: linear-gradient(145deg, rgba(90,20,10,0.25), rgba(30,8,5,0.6)); }
+  .clan-card.fire:hover { box-shadow: 0 12px 40px rgba(255,90,50,0.2); }
+
+  .clan-emoji { font-size: 42px; margin-bottom: 14px; display: block; }
+  .clan-name { font-family: 'Cinzel Decorative', serif; font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+  .clan-card.turtle .clan-name { color: #6ddc96; }
+  .clan-card.dolphin .clan-name { color: var(--cyan-glow); }
+  .clan-card.bee .clan-name { color: var(--gold); }
+  .clan-card.fire .clan-name { color: #ff7a50; }
+  .clan-desc { font-size: 14px; line-height: 1.7; color: rgba(200,190,230,0.8); font-weight: 400; }
+
+  /* ===== WEAPONS ===== */
+  .weapons-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 18px;
+    margin-top: 40px;
+  }
+  .weapon-card {
+    background: rgba(30,15,60,0.6);
+    border: 1px solid rgba(140,70,255,0.2);
+    border-radius: 16px;
+    padding: 26px 22px;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .weapon-card:hover { border-color: rgba(140,70,255,0.6); transform: translateY(-4px); }
+  .weapon-card.legendary {
+    border-color: rgba(245,200,66,0.5);
+    background: linear-gradient(145deg, rgba(80,50,10,0.3), rgba(30,15,60,0.6));
+    position: relative;
+    overflow: hidden;
+  }
+  .weapon-card.legendary::before {
+    content: 'СЕКРЕТ';
+    position: absolute;
+    top: 12px;
+    right: -22px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    background: var(--gold);
+    color: #1a0a00;
+    padding: 3px 30px;
+    transform: rotate(45deg);
+  }
+  .weapon-card.legendary:hover { box-shadow: 0 0 30px rgba(245,200,66,0.2); }
+
+  .w-icon { font-size: 36px; margin-bottom: 12px; display: block; }
+  .w-name { font-size: 16px; font-weight: 700; color: var(--white); margin-bottom: 6px; }
+  .w-dmg { font-size: 26px; font-weight: 900; font-family: 'Cinzel Decorative', serif; }
+  .weapon-card:not(.legendary) .w-dmg { color: var(--purple-light); }
+  .weapon-card.legendary .w-dmg { color: var(--gold); text-shadow: 0 0 15px rgba(245,200,66,0.5); }
+  .w-note { font-size: 13px; color: rgba(180,160,210,0.75); margin-top: 8px; line-height: 1.55; }
+
+  /* Challenge box */
+  .challenge-box {
+    margin-top: 40px;
+    background: linear-gradient(135deg, rgba(80,20,20,0.3), rgba(30,10,60,0.5));
+    border: 1px solid rgba(255,90,50,0.3);
+    border-radius: 16px;
+    padding: 30px 34px;
+  }
+  .challenge-box h3 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 20px;
+    color: #ff7a50;
+    margin-bottom: 14px;
+  }
+  .challenge-box p {
+    font-size: 16px;
+    line-height: 1.75;
+    color: rgba(220,200,210,0.85);
+  }
+
+  /* ===== CTA SECTION ===== */
+  .cta-section {
+    text-align: center;
+    padding: 100px 20px 120px;
+    position: relative;
+  }
+  .cta-glow {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px;
+    height: 300px;
+    background: radial-gradient(ellipse, rgba(108,47,187,0.2) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cta-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(28px, 5vw, 54px);
+    font-weight: 900;
+    background: linear-gradient(135deg, #c97fff, var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 18px;
+    position: relative;
+  }
+  .cta-sub {
+    font-size: 17px;
+    color: rgba(200,185,240,0.8);
+    max-width: 580px;
+    margin: 0 auto 48px;
+    line-height: 1.7;
+    position: relative;
+  }
+
+  /* ===== BUTTONS ===== */
+  .btn-primary {
+    display: inline-block;
+    padding: 16px 44px;
+    background: linear-gradient(135deg, var(--purple-core), var(--blue-accent));
+    border: none;
+    border-radius: 50px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #fff;
+    text-decoration: none;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.25s, box-shadow 0.25s;
+    box-shadow: 0 4px 30px rgba(108,47,187,0.45);
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .btn-primary:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 8px 45px rgba(108,47,187,0.65); }
+  .btn-primary:hover::before { opacity: 1; }
+  .btn-primary:active { transform: scale(0.97); }
+
+  .btn-secondary {
+    display: inline-block;
+    padding: 14px 36px;
+    background: transparent;
+    border: 2px solid rgba(180,127,255,0.5);
+    border-radius: 50px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--purple-light);
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.25s;
+    backdrop-filter: blur(4px);
+  }
+  .btn-secondary:hover {
+    background: rgba(108,47,187,0.15);
+    border-color: var(--purple-light);
+    transform: translateY(-2px);
+  }
+
+  /* ===== NAV ===== */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: 100;
+    padding: 16px 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(180deg, rgba(10,6,18,0.9) 0%, transparent 100%);
+    backdrop-filter: blur(6px);
+  }
+  .nav-logo {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 18px;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--purple-light), var(--cyan-glow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-decoration: none;
+  }
+  .nav-links {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .nav-link {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(200,185,240,0.75);
+    text-decoration: none;
+    padding: 7px 14px;
+    border-radius: 20px;
+    transition: all 0.2s;
+  }
+  .nav-link:hover {
+    color: var(--white);
+    background: rgba(108,47,187,0.2);
+  }
+
+  /* ===== SCROLL REVEAL ===== */
+  .reveal {
+    opacity: 0;
+    transform: translateY(36px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ===== PARTICLE SPARKLES ===== */
+  .sparkle {
+    position: fixed;
+    pointer-events: none;
+    z-index: 2;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--purple-light);
+    animation: sparkle-anim linear forwards;
+  }
+  @keyframes sparkle-anim {
+    0% { transform: translateY(0) scale(1); opacity: 0.9; }
+    100% { transform: translateY(-80px) scale(0); opacity: 0; }
+  }
+
+  @media(max-width: 700px) {
+    nav { padding: 12px 18px; }
+    .nav-links { display: none; }
+    .about-card { padding: 28px 20px; }
+    .section { padding: 60px 16px; }
+    .scene { height: 240px; }
+    .house-wrap { bottom: 56px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Sky canvas (stars + gradient) -->
+<canvas id="sky-canvas"></canvas>
+
+<!-- Night scene -->
+<div class="scene">
+  <!-- Moon sits in sky via canvas, but also a DOM moon -->
+  <div class="moon" style="top:30px; right:14%;"></div>
+
+  <div class="hills">
+    <div class="hill hill-far"></div>
+    <div class="hill hill-mid"></div>
+  </div>
+
+  <div class="ground">
+    <div class="grass-strip"></div>
+  </div>
+
+  <!-- Trees -->
+  <div class="tree tree-l">
+    <div class="tree-top"></div>
+    <div class="tree-top2"></div>
+    <div class="tree-trunk"></div>
+  </div>
+  <div class="tree tree-l2">
+    <div class="tree-top"></div>
+    <div class="tree-top2"></div>
+    <div class="tree-trunk"></div>
+  </div>
+  <div class="tree tree-r">
+    <div class="tree-top"></div>
+    <div class="tree-top2"></div>
+    <div class="tree-trunk"></div>
+  </div>
+  <div class="tree tree-r2">
+    <div class="tree-top"></div>
+    <div class="tree-top2"></div>
+    <div class="tree-trunk"></div>
+  </div>
+
+  <!-- House -->
+  <div class="house-wrap">
+    <div class="roof"></div>
+    <div class="house-body">
+      <div class="win win-l"></div>
+      <div class="win win-r"></div>
+    </div>
+    <div class="smoke-wrap">
+      <span class="smoke"></span>
+      <span class="smoke"></span>
+      <span class="smoke"></span>
+    </div>
+  </div>
+
+  <!-- Fireflies -->
+  <div class="firefly" style="left:15%; bottom:100px; --fx:30px; --fy:-20px; animation-delay:0s; animation-duration:5s;"></div>
+  <div class="firefly" style="left:30%; bottom:130px; --fx:-20px; --fy:-35px; animation-delay:1.2s; animation-duration:7s;"></div>
+  <div class="firefly" style="left:70%; bottom:110px; --fx:25px; --fy:-25px; animation-delay:2.5s; animation-duration:6s;"></div>
+  <div class="firefly" style="left:82%; bottom:145px; --fx:-30px; --fy:-20px; animation-delay:0.7s; animation-duration:8s;"></div>
+  <div class="firefly" style="left:55%; bottom:95px; --fx:15px; --fy:-30px; animation-delay:3s; animation-duration:5.5s;"></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#">⚔ СТЯГА</a>
+  <div class="nav-links">
+    <a class="nav-link" href="#about">О турнире</a>
+    <a class="nav-link" href="#clans">Кланы</a>
+    <a class="nav-link" href="#weapons">Оружие</a>
+    <a class="nav-link btn-primary" style="padding:7px 20px; font-size:13px;" href="https://t.me/ravixoffic" target="_blank">Подать заявку</a>
+  </div>
+</nav>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- HERO -->
+  <section class="hero">
+    <p class="hero-eyebrow">⚔ PvP ТУРНИР ПО МАЙНКРАФТУ</p>
+    <h1 class="hero-title">ЧЕТЫРЕ<br>СТЯГА</h1>
+    <p class="hero-sub">16 бойцов · 4 клана · 1 победитель</p>
+    <div class="hero-badges">
+      <span class="badge">Версия 1.21+</span>
+      <span class="badge">Без лицензии</span>
+      <span class="badge">Кастомный арсенал</span>
+      <span class="badge">Стихийные кланы</span>
+    </div>
+    <div class="hero-cta">
+      <a class="btn-primary" href="https://t.me/ravixoffic" target="_blank">🏆 Хочу участвовать</a>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- ABOUT -->
+  <section class="section" id="about">
+    <div class="reveal">
+      <p class="section-label">О проекте</p>
+      <h2 class="section-title">🏆 Что такое <span>«ЧЕТЫРЕ СТЯГА»</span>?</h2>
+      <div class="about-card">
+        <p class="about-body">
+          Это масштабный тактический PvP-турнир в Майнкрафте, где <strong>16 лучших бойцов</strong> сразятся за звание сильнейшего. Никаких скучных ванильных драк — игроков ждут <strong>уникальные механики</strong>, жёсткий баланс и полная свобода действий!
+        </p>
+        <div class="tech-grid">
+          <div class="tech-item">
+            <div class="ti-label">Версия</div>
+            <div class="ti-val">Minecraft 1.21+</div>
+          </div>
+          <div class="tech-item">
+            <div class="ti-label">Вход</div>
+            <div class="ti-val">Без лицензии ✅</div>
+          </div>
+          <div class="tech-item">
+            <div class="ti-label">Старт</div>
+            <div class="ti-val">15 мин ПВП-затишья</div>
+          </div>
+          <div class="tech-item">
+            <div class="ti-label">Правила</div>
+            <div class="ti-val">Разрешено всё 😈</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- CLANS -->
+  <section class="section" id="clans">
+    <div class="reveal">
+      <p class="section-label">Стихийные силы</p>
+      <h2 class="section-title">🐾 Кастомные <span>Кланы</span></h2>
+      <p style="font-size:16px; color:rgba(200,185,240,0.8); line-height:1.7; margin-bottom:10px;">
+        Все участники случайно разбиты на 4 клана по 4 человека. Каждый клан получает врождённые эффекты и уникальный кастомный шмот с <strong style="color:var(--purple-light)">«Проклятием несъёмности»</strong> — потерять его можно, только погибнув!
+      </p>
+    </div>
+    <div class="clan-grid">
+      <div class="clan-card turtle reveal">
+        <span class="clan-emoji">🐢</span>
+        <div class="clan-name">Клан Черепах</div>
+        <p class="clan-desc">Несъёмный Черепаший панцирь. Бесконечный воздух под водой и повышенная защита. Короли скрытных водных засад.</p>
+      </div>
+      <div class="clan-card dolphin reveal">
+        <span class="clan-emoji">🐬</span>
+        <div class="clan-name">Клан Дельфинов</div>
+        <p class="clan-desc">Несъёмные ботинки «Глубинный шаг III». Летают под водой как торпеды. Сбежать от них на реке — нереально.</p>
+      </div>
+      <div class="clan-card bee reveal">
+        <span class="clan-emoji">🐝</span>
+        <div class="clan-name">Клан Пчёл</div>
+        <p class="clan-desc">Постоянная «Скорость I» на суше. Самый неуловимый, мобильный и стремительный клан на всей карте.</p>
+      </div>
+      <div class="clan-card fire reveal">
+        <span class="clan-emoji">🔥</span>
+        <div class="clan-name">Клан Огня</div>
+        <p class="clan-desc">Иммунитет к лаве и огню + «Прыгучесть I». Штурмуют горы и чужие базы, используя лаву как щит.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- WEAPONS -->
+  <section class="section" id="weapons">
+    <div class="reveal">
+      <p class="section-label">Арсенал</p>
+      <h2 class="section-title">⚔️ Кастомное <span>Оружие</span></h2>
+      <p style="font-size:16px; color:rgba(200,185,240,0.8); line-height:1.7; margin-bottom:10px;">
+        Стандартные мечи — прошлый век. На турнире работают 4 кастомных оружия со своими балансными минусами.
+      </p>
+    </div>
+    <div class="weapons-grid">
+      <div class="weapon-card reveal">
+        <span class="w-icon">🪵</span>
+        <div class="w-name">Деревянный меч</div>
+        <div class="w-dmg">+7 урона</div>
+        <p class="w-note">Бьёт очень медленно и ломается за пару ударов. Для отчаянных.</p>
+      </div>
+      <div class="weapon-card reveal">
+        <span class="w-icon">⚙️</span>
+        <div class="w-name">Железный меч</div>
+        <div class="w-dmg">+12 урона</div>
+        <p class="w-note">Самый стабильный турнирный меч. Надёжный выбор любого бойца.</p>
+      </div>
+      <div class="weapon-card reveal">
+        <span class="w-icon">💎</span>
+        <div class="w-name">Алмазный меч</div>
+        <div class="w-dmg">+13–14 урона</div>
+        <p class="w-note">Быстро ломается, замедляет в руках. При зачаровании — полностью теряет урон!</p>
+      </div>
+      <div class="weapon-card legendary reveal">
+        <span class="w-icon">👑</span>
+        <div class="w-name">Незеритовый АТОМ</div>
+        <div class="w-dmg">16–18 урона</div>
+        <p class="w-note">Единственная имба на сервере. Рецепт скрыт. Добудь через испытания.</p>
+      </div>
+    </div>
+
+    <div class="challenge-box reveal">
+      <h3>🕳️ Испытания от Админов</h3>
+      <p>Рецепт Атома и редкие ресурсы нельзя просто выкопать в шахте. Их добывают <strong>только</strong> в безумных админских челленджах прямо во время турнира: комнаты с ловушками, падающий пол и коварные сундуки, где один неверный клик подорвёт тебя и всю команду!</p>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <!-- CTA -->
+  <section class="cta-section" id="join">
+    <div class="cta-glow"></div>
+    <div class="reveal">
+      <p class="section-label" style="text-align:center;">📢 Присоединяйся</p>
+      <h2 class="cta-title">Стань частью легенды</h2>
+      <p class="cta-sub">
+        Проект создаётся с нуля. Нужны заряженные ребята — для строительства арен, технической настройки или участия в турнире. <strong style="color:var(--purple-light)">RAVIX</strong> лично рассмотрит каждую заявку.
+      </p>
+      <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
+        <a class="btn-primary" href="https://t.me/ravixoffic" target="_blank">📝 Подать заявку</a>
+        <a class="btn-secondary" href="https://t.me/ravixoffic" target="_blank">🤝 В команду</a>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /content -->
+
+<script>
+// ===== STARRY SKY CANVAS =====
+const canvas = document.getElementById('sky-canvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  drawSky();
+}
+
+function drawSky() {
+  const w = canvas.width, h = canvas.height;
+  // Gradient: deep purple-blue evening sky
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, '#050210');
+  grad.addColorStop(0.35, '#0d0530');
+  grad.addColorStop(0.65, '#1a0840');
+  grad.addColorStop(0.85, '#1e0c3a');
+  grad.addColorStop(1, '#0a0612');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+}
+
+// Stars
+const stars = [];
+function initStars() {
+  stars.length = 0;
+  for (let i = 0; i < 200; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height * 0.72,
+      r: Math.random() * 1.4 + 0.3,
+      alpha: Math.random() * 0.6 + 0.3,
+      speed: Math.random() * 0.015 + 0.003,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+let t = 0;
+function animateSky() {
+  t += 0.01;
+  drawSky();
+  stars.forEach(s => {
+    const a = s.alpha * (0.6 + 0.4 * Math.sin(t * s.speed * 60 + s.phase));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(220,200,255,${a})`;
+    ctx.fill();
+  });
+  // Occasional shooting star
+  requestAnimationFrame(animateSky);
+}
+
+// Shooting star
+let shootTimer = 0;
+let shoot = null;
+function maybeShoot() {
+  if (!shoot && Math.random() < 0.003) {
+    shoot = {
+      x: Math.random() * canvas.width * 0.7,
+      y: Math.random() * canvas.height * 0.3,
+      len: 0,
+      maxLen: 120 + Math.random() * 80,
+      angle: Math.PI / 5 + Math.random() * 0.3,
+      speed: 8
+    };
+  }
+  if (shoot) {
+    ctx.save();
+    ctx.translate(shoot.x, shoot.y);
+    ctx.rotate(shoot.angle);
+    const sg = ctx.createLinearGradient(0, 0, shoot.len, 0);
+    sg.addColorStop(0, 'rgba(255,255,255,0)');
+    sg.addColorStop(1, 'rgba(200,180,255,0.9)');
+    ctx.strokeStyle = sg;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(shoot.len, 0);
+    ctx.stroke();
+    ctx.restore();
+    shoot.x += Math.cos(shoot.angle) * shoot.speed;
+    shoot.y += Math.sin(shoot.angle) * shoot.speed;
+    shoot.len += shoot.speed * 0.8;
+    if (shoot.len > shoot.maxLen) shoot = null;
+  }
+}
+
+// Override animate to include shooting star
+function loop() {
+  t += 0.01;
+  drawSky();
+  stars.forEach(s => {
+    const a = s.alpha * (0.6 + 0.4 * Math.sin(t * s.speed * 60 + s.phase));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(220,200,255,${a})`;
+    ctx.fill();
+  });
+  maybeShoot();
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('resize', () => { resize(); initStars(); });
+resize();
+initStars();
+loop();
+
+// ===== SCROLL REVEAL =====
+const revealEls = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), 80);
+      io.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.12 });
+revealEls.forEach(el => io.observe(el));
+
+// ===== CLICK SPARKLES =====
+document.addEventListener('click', (e) => {
+  for (let i = 0; i < 8; i++) {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    const angle = (i / 8) * 360;
+    const dist = 30 + Math.random() * 30;
+    const x = e.clientX + Math.cos(angle * Math.PI / 180) * dist;
+    const y = e.clientY + Math.sin(angle * Math.PI / 180) * dist;
+    s.style.left = x + 'px';
+    s.style.top = y + 'px';
+    s.style.animationDuration = (0.5 + Math.random() * 0.5) + 's';
+    s.style.background = ['#b47fff','#5ecfff','#f5c842'][Math.floor(Math.random()*3)];
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 1000);
+  }
+});
+</script>
+</body>
+</html>
